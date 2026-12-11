@@ -174,6 +174,10 @@ versión modificada o la ofreces como servicio en red, tienes que publicar su c�
 Tekla, Tekla Structures y Tekla Structural Designer son marcas de Trimble Inc. Este proyecto no está afiliado a
 Trimble ni cuenta con su respaldo; necesitas tus propias licencias de los programas.
 
+## Autoría
+
+Desarrollado por **BIM Specialists** (J. Adobbato y A. Rangel).
+
 ## English summary
 
 **Tekla MCP** is a Model Context Protocol server for Windows that connects Claude (or any MCP client) to a running
@@ -186,3 +190,5 @@ program's API (Tekla Structures needs .NET Framework 4.8; TSD uses gRPC on .NET 
 register `python -m tekla_mcp.server` in your MCP client, open Tekla with a model and ask Claude to start with
 `tekla_estado`. Hard-won API notes in [docs/NOTAS_API.md](docs/NOTAS_API.md). Licensed under AGPL-3.0-or-later.
 Not affiliated with Trimble.
+
+Developed by **BIM Specialists** (J. Adobbato & A. Rangel).
