@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tiene que ser net48: el remoting de Tekla Structures no existe en .NET moderno. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>MSB3277;CS0618</NoWarn>
+    <TeklaBin Condition="'$(TeklaBin)'==''">C:\Program Files\Tekla Structures\2026.0\bin</TeklaBin>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <!-- Las DLL de Tekla NO se copian: se cargan de la instalación (la versión va en el nombre del canal). -->
+    <Reference Include="Tekla.Structures.Model"><HintPath>$(TeklaBin)\Tekla.Structures.Model.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Tekla.Structures"><HintPath>$(TeklaBin)\Net48Runtime\Tekla.Structures.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Tekla.Structures.Datatype"><HintPath>$(TeklaBin)\Tekla.Structures.Datatype.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Tekla.Structures.Catalogs"><HintPath>$(TeklaBin)\Tekla.Structures.Catalogs.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Tekla.Structures.Drawing"><HintPath>$(TeklaBin)\Tekla.Structures.Drawing.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="netstandard" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+</Project>

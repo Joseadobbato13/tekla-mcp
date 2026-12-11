@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings><PlatformTarget>x64</PlatformTarget><NoWarn>MSB3277;CS1998</NoWarn>
+    <TsdApiDir Condition="'$(TsdApiDir)'==''">C:\Program Files\Tekla\Structural\Structural Designer 2026\tools\ExportingFireCheckDataToUDA</TsdApiDir>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="4.11.0" />
+    <Reference Include="TSD.API.Remoting"><HintPath>$(TsdApiDir)\TSD.API.Remoting.dll</HintPath></Reference>
+    <Reference Include="Google.Protobuf"><HintPath>$(TsdApiDir)\Google.Protobuf.dll</HintPath></Reference>
+    <Reference Include="Grpc.Core.Api"><HintPath>$(TsdApiDir)\Grpc.Core.Api.dll</HintPath></Reference>
+    <Reference Include="Grpc.Net.Client"><HintPath>$(TsdApiDir)\Grpc.Net.Client.dll</HintPath></Reference>
+    <Reference Include="Grpc.Net.Common"><HintPath>$(TsdApiDir)\Grpc.Net.Common.dll</HintPath></Reference>
+    <Reference Include="Microsoft.Extensions.Logging.Abstractions"><HintPath>$(TsdApiDir)\Microsoft.Extensions.Logging.Abstractions.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

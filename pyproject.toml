@@ -1,0 +1,32 @@
+[project]
+name = "tekla-mcp"
+version = "1.0.0"
+description = "Servidor MCP para Tekla Structures y Tekla Structural Designer: modelar, calcular y pasar el modelo de uno a otro desde Claude"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "tekla-mcp contributors" }]
+keywords = ["mcp", "tekla", "tekla-structures", "structural-designer", "bim", "structural-engineering", "claude"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = ["mcp>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+tekla-mcp = "tekla_mcp.server:main"
+
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
