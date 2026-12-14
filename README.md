@@ -1,5 +1,7 @@
 # Tekla MCP
 
+[![Tekla MCP on Glama](https://glama.ai/mcp/servers/Joseadobbato13/tekla-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Joseadobbato13/tekla-mcp) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/joseadobbato13/tekla-mcp)
+
 **Habla con Tekla.** Servidor [MCP](https://modelcontextprotocol.io) que deja a Claude (o a cualquier cliente MCP)
 manejar **Tekla Structures** y **Tekla Structural Designer** abiertos en tu equipo: modelar, calcular, dimensionar y
 pasar el modelo de un programa al otro, todo en una conversación.
