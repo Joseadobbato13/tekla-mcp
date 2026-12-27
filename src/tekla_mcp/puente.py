@@ -48,6 +48,18 @@ class Puente:
         )
         return self._proc
 
+    def _leer(self, proc: subprocess.Popen) -> dict[str, Any] | None:
+        """La respuesta a la petición en curso; None si el puente se ha cerrado. Salta lo que no sea suyo: el programa
+        que arranca el puente puede heredar su salida y escribir en ella."""
+        while linea := proc.stdout.readline():
+            try:
+                resp = json.loads(linea)
+            except ValueError:
+                continue
+            if isinstance(resp, dict) and resp.get("id") == self._n:
+                return resp
+        return None
+
     def llamar(self, cmd: str, args: dict[str, Any] | None = None, timeout: int | None = None) -> Any:
         args = {k: v for k, v in (args or {}).items() if v is not None}
         if timeout:
@@ -58,14 +70,13 @@ class Puente:
             try:
                 proc.stdin.write(json.dumps({"id": self._n, "cmd": cmd, "args": args}, ensure_ascii=False) + "\n")
                 proc.stdin.flush()
-                linea = proc.stdout.readline()
+                resp = self._leer(proc)
             except OSError as exc:
                 self.cerrar()
                 raise PuenteNoDisponible(f"El puente {self.nombre} se ha cerrado: {exc}") from None
-            if not linea:
+            if resp is None:
                 self.cerrar()
                 raise PuenteNoDisponible(f"El puente {self.nombre} se ha cerrado sin contestar a «{cmd}».")
-        resp = json.loads(linea)
         if not resp.get("ok"):
             raise PuenteError(resp.get("error") or "error sin mensaje", resp.get("traza"))
         return resp.get("result")

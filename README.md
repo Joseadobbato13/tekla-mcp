@@ -20,6 +20,8 @@ Tú: Modela un edificio de oficinas de 4 plantas, 3 x 3 vanos de 8 y 7,5 m, pila
 Claude: ts_edificio → tekla_a_tsd → tsd_cargas → tsd_crear_combinacion → tsd_calcular → tekla_tsd_a_structures
 ```
 
+![Demo: modelar, elegir la norma, calcular y devolver los perfiles](docs/img/demo.gif)
+
 ## Qué hace
 
 - **Modela en Tekla Structures**: rejillas, pilares, vigas, riostras, losas con huecos, zapatas, uniones del catálogo,

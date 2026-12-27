@@ -37,8 +37,13 @@ public static class Programa
         return _app;
     }
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int n);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool SetHandleInformation(IntPtr h, uint mascara, uint valor);
+
     public static async Task<int> Main()
     {
+        // TSD arranca como hijo de este proceso: sin esto hereda la entrada y la salida, y sus mensajes se mezclan con las respuestas.
+        foreach (var n in new[] { -10, -11 }) SetHandleInformation(GetStdHandle(n), 1 /* HANDLE_FLAG_INHERIT */, 0);
         Console.InputEncoding = new UTF8Encoding(false);
         _salida = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
         Console.SetOut(Console.Error);
