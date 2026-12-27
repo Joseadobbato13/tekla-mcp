@@ -66,7 +66,7 @@ def main() -> None:
         paso("   Peso antes de calcular", antes)
         captura(S.ts_captura, capturas, "1_structures_modelo.png")
 
-        r = S.tekla_a_tsd(autodiseno=True, base="empotrado")
+        r = S.tekla_a_tsd("eurocodigo", autodiseno=True, base="empotrado")
         paso("2. Modelo pasado a Structural Designer", {k: v for k, v in r.items() if k != "tsd"})
 
         losas = [i for i in r.get("losas_indices", []) if i is not None]

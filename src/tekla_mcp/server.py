@@ -14,6 +14,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -440,10 +441,62 @@ _NORMAS_TSD = {  # nombre corto -> (DefaultHeadCode, SectionDefaultsCountry) del
 }
 
 
+def _normas_tsd() -> dict[str, tuple[str, str]]:
+    """Normas conocidas más las que añada el usuario en el JSON de la variable TEKLA_MCP_NORMAS:
+    {"nombre": ["DefaultHeadCode", "SectionDefaultsCountry"]}, con los valores del archivo de ajustes de TSD."""
+    normas = dict(_NORMAS_TSD)
+    ruta = os.environ.get("TEKLA_MCP_NORMAS")
+    if not ruta:
+        return normas
+    try:
+        extra = json.loads(Path(ruta).read_text(encoding="utf-8-sig"))
+        for nombre, (head, pais) in extra.items():
+            if not all(isinstance(v, str) and v.isalnum() for v in (head, pais)):
+                raise ValueError(f"«{nombre}» necesita dos textos: norma y país")
+            normas[_clave_norma(nombre)] = (head, pais)
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        raise ToolError(f"No puedo leer las normas de TEKLA_MCP_NORMAS ({ruta}): {exc}") from None
+    return normas
+
+
+def _clave_norma(norma: str) -> str:
+    return norma.strip().lower().replace("ó", "o")
+
+
+def _norma_pedida(norma: str | None) -> tuple[str, str]:
+    """(nombre corto, código de TSD). La norma la decide el proyecto: sin ella no se crea ningún documento."""
+    normas = _normas_tsd()
+    if not norma or not norma.strip():
+        raise ToolError(f"Falta la norma de cálculo. Pregunta al usuario con cuál trabaja el proyecto: {', '.join(normas)}.")
+    clave = _clave_norma(norma)
+    if clave not in normas:
+        raise ToolError(f"Norma «{norma}» no reconocida: usa {', '.join(normas)}. Se pueden añadir más con TEKLA_MCP_NORMAS.")
+    return clave, normas[clave][0]
+
+
+def _misma_norma(a: str | None, b: str | None) -> bool:
+    return bool(a and b) and a.casefold() == b.casefold()  # la API dice UnitedStatesAisc y el archivo UnitedStatesAISC
+
+
+def _documento_nuevo_tsd(norma: str | None) -> dict[str, Any]:
+    """Crea el documento solo si va a nacer con la norma pedida: la API no puede cambiarla después."""
+    clave, head = _norma_pedida(norma)
+    como = (f"Cierra TSD (guardando lo que quieras conservar), llama a tsd_norma_por_defecto(\"{clave}\"), "
+            "ábrelo con tsd_abrir_app y repite.")
+    actuales = [m.group(1) for p in _ajustes_tsd() if (m := _HEAD_CODE.search(p.read_bytes().decode("utf-8")))]
+    if actuales and not any(_misma_norma(a, head) for a in actuales):
+        raise ToolError(f"TSD crea ahora los documentos con {', '.join(actuales)} y has pedido {head}. No he creado nada. {como}")
+    r = _tsd("nuevo")
+    if not _misma_norma(r.get("norma"), head):
+        raise ToolError(f"El documento nuevo ha salido con {r.get('norma')} y no con {head}: no lo uses. {como}")
+    return r
+
+
+_HEAD_CODE = re.compile(r"<DefaultHeadCode>(\w+)</DefaultHeadCode>")
+
+
 def _ajustes_tsd() -> list[Path]:
     """Archivo de la configuración activa (Settings\\Manager.xml -> ActiveSettingsName) de cada versión instalada."""
-    import re
-
     raiz = Path(os.environ.get("LOCALAPPDATA", "")) / "Trimble" / "Tekla Structural Designer"
     r = []
     for man in raiz.glob("*/Settings/Manager.xml"):
@@ -456,25 +509,22 @@ def _ajustes_tsd() -> list[Path]:
 @server.tool()
 def tsd_norma_por_defecto(norma: str | None = None) -> dict[str, Any]:
     """Norma con la que TSD crea los documentos NUEVOS (la API no puede cambiar la de un documento).
-    Sin norma: dice la actual. norma: "aci" (ACI 318 / AISC, United States), "eurocodigo" o "uk".
+    Sin norma: dice la actual. norma: "aci" (ACI 318 / AISC, United States), "eurocodigo", "uk"
+    o las que añada el JSON de la variable TEKLA_MCP_NORMAS. Pregunta siempre al usuario la norma del proyecto.
     Para cambiarla, TSD tiene que estar CERRADO (lee el archivo al arrancar y lo reescribe al salir). Las unidades no
     cambian. Después: tsd_abrir_app y tsd_nuevo (o tekla_a_tsd) y comprobar la norma con tekla_estado."""
-    import re
-
     archivos = _ajustes_tsd()
     if not archivos:
         raise ToolError("No encuentro el archivo de ajustes de TSD (LOCALAPPDATA\\Trimble\\Tekla Structural Designer\\<versión>\\Settings).")
-    leer = lambda p: re.search(r"<DefaultHeadCode>(\w+)</DefaultHeadCode>", p.read_bytes().decode("utf-8"))
+    leer = lambda p: _HEAD_CODE.search(p.read_bytes().decode("utf-8"))
     actual = {str(p): (m.group(1) if (m := leer(p)) else None) for p in archivos}
     if norma is None:
-        return {"ajustes": actual, "opciones": {k: v[0] for k, v in _NORMAS_TSD.items()}}
-    clave = norma.strip().lower().replace("ó", "o")
-    if clave not in _NORMAS_TSD:
-        raise ToolError(f"Norma «{norma}» no reconocida: usa {', '.join(_NORMAS_TSD)}.")
+        return {"ajustes": actual, "opciones": {k: v[0] for k, v in _normas_tsd().items()}}
+    clave, _ = _norma_pedida(norma)
     if _proceso_abierto("TSD.exe"):
         raise ToolError("TSD está abierto: ciérralo (guardando lo que quieras conservar) y vuelve a llamar. "
                         "Si se cambia con TSD abierto, TSD lo pisa al salir.")
-    head, pais = _NORMAS_TSD[clave]
+    head, pais = _normas_tsd()[clave]
     cambiados, barras = [], []
     for p in archivos:
         txt = p.read_bytes().decode("utf-8")  # en bytes: conserva saltos de línea y BOM tal cual
@@ -508,9 +558,11 @@ def tsd_norma_por_defecto(norma: str | None = None) -> dict[str, Any]:
 
 
 @server.tool()
-def tsd_nuevo() -> dict[str, Any]:
-    """Documento nuevo en TSD con los ajustes por defecto (norma y unidades). El anterior queda abierto en otra pestaña."""
-    return _tsd("nuevo")
+def tsd_nuevo(norma: str) -> dict[str, Any]:
+    """Documento nuevo en TSD con la norma del proyecto: "aci", "eurocodigo", "uk" o una añadida. No la supongas: si el
+    usuario no la ha dicho, pregúntasela. Si TSD está configurado con otra, no crea nada y explica cómo cambiarla.
+    El documento anterior queda abierto en otra pestaña."""
+    return _documento_nuevo_tsd(norma)
 
 
 @server.tool()
@@ -720,6 +772,7 @@ def _catalogo_ts() -> dict[str, str]:
 
 @server.tool()
 def tekla_a_tsd(
+    norma: str,
     autodiseno: bool = True,
     nuevo_documento: bool = True,
     incluir_losas: bool = True,
@@ -728,17 +781,22 @@ def tekla_a_tsd(
     nombre: str | None = None,
 ) -> dict[str, Any]:
     """Pasa el modelo de Tekla Structures a Tekla Structural Designer: pilares, vigas, riostras y losas, con el perfil y el
-    material equivalentes en el catálogo de TSD. autodiseno=True deja que TSD redimensione; False comprueba los perfiles actuales.
+    material equivalentes en el catálogo de TSD. norma: la del proyecto ("aci", "eurocodigo", "uk" o una añadida); no la
+    supongas, pregúntasela al usuario. autodiseno=True deja que TSD redimensione; False comprueba los perfiles actuales.
     base: "empotrado" | "articulado" para los apoyos de los pilares. Filtros opcionales por clase o nombre de Tekla.
     Guarda la correspondencia pieza<->miembro en <modelo>\\tekla_mcp_enlace.json para tekla_tsd_a_structures.
     Después: tsd_cargas, tsd_crear_combinacion y tsd_calcular."""
+    _, head = _norma_pedida(norma)
     piezas = _ts("listar_piezas", limite=100000, con_peso=True, clase=clase, nombre=nombre)["piezas"]
-    if not _tsd("estado").get("abierto"):
+    estado = _tsd("estado")
+    if not estado.get("abierto"):
         raise ToolError("Tekla Structural Designer no está abierto: usa tsd_abrir_app.")
-    if nuevo_documento or not _tsd("estado").get("hay_documento"):
-        _tsd("nuevo")
-    cat = _catalogo_tsd()
+    if nuevo_documento or not estado.get("hay_documento"):
+        _documento_nuevo_tsd(norma)
     mats = _tsd("materiales")
+    if not _misma_norma(mats.get("norma"), head):
+        raise ToolError(f"El documento abierto en TSD usa {mats.get('norma')} y has pedido {head}: no he pasado nada.")
+    cat = _catalogo_tsd()
     miembros: list[dict[str, Any]] = []
     origen: list[dict[str, Any]] = []
     losas: list[dict[str, Any]] = []

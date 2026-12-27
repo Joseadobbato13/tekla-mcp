@@ -1,6 +1,6 @@
 [project]
 name = "tekla-mcp"
-version = "1.0.0"
+version = "1.1.0"
 description = "Servidor MCP para Tekla Structures y Tekla Structural Designer: modelar, calcular y pasar el modelo de uno a otro"
 readme = "README.md"
 requires-python = ">=3.10"
