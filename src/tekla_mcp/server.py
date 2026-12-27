@@ -902,6 +902,7 @@ def _comparar(aplicar: bool) -> dict[str, Any]:
     cat = _catalogo_ts()
     cambios, iguales, problemas = [], 0, []
     sin_equivalente: dict[str, int] = {}
+    sin_cambiar: list[dict[str, Any]] = []
     aproximados: dict[str, int] = {}
     reenlazadas = 0
     for e in enlace:
@@ -947,6 +948,7 @@ def _comparar(aplicar: bool) -> dict[str, Any]:
             aproximado = perfil is not None
         if perfil is None:
             sin_equivalente[sec] = sin_equivalente.get(sec, 0) + 1
+            sin_cambiar.append({"id": e["ts_id"], "perfil_actual": p["perfil"], "seccion_tsd": sec})
             continue
         if aproximado:
             aproximados[f"{sec} -> {perfil}"] = aproximados.get(f"{sec} -> {perfil}", 0) + 1
@@ -968,9 +970,12 @@ def _comparar(aplicar: bool) -> dict[str, Any]:
     r["resumen_cambios"] = resumen
     if aproximados:
         r["aproximados_al_superior"] = aproximados
-        r["nota"] = "Tekla Structures no tiene esos perfiles en su catálogo: se pone el inmediato más pesado de la misma serie (lado seguro)."
+        r["nota"] = "Tekla Structures no tiene esos perfiles en su catálogo: se pone uno más pesado que lo cubre (lado seguro). El canto puede cambiar."
     if sin_equivalente:
         r["sin_equivalente_en_structures"] = sin_equivalente
+        r["piezas_sin_cambiar"] = sin_cambiar[:60]
+        r["aviso"] = (f"{len(sin_cambiar)} piezas siguen con su perfil anterior, que puede ser MENOR que el calculado: Tekla Structures "
+                      "no tiene la sección de TSD ni una sustituta segura. Díselo al usuario y elige el perfil a mano.")
     if aplicar and cambios:
         antes = _ts("pesos", agrupar="tipo")["peso_total_kg"]
         mod = _ts("modificar_piezas", cambios=[{"id": c["id"], "perfil": c["perfil"]} for c in cambios])

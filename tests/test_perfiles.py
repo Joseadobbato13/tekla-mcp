@@ -44,6 +44,8 @@ def test_superiores_van_a_mas_pesado():
     assert perfiles.superiores("IPE220AA") == ["IPE220A", "IPE220"]
     assert perfiles.superiores("HE160AA") == ["HE160A", "HE160B"]
     assert perfiles.superiores("IPE220") == []
+    assert perfiles.superiores(perfiles.canon("IPE 360 O")) == ["IPE450"]  # el IPE 400 no llega a cortante
+    assert perfiles.superiores(perfiles.canon("IPE 550 O")) == perfiles.superiores("IPE600O") == []  # sin sustituto: se avisa
 
 
 def test_tubo_mas_grueso():

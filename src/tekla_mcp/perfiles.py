@@ -59,15 +59,23 @@ def canon(nombre: str) -> str:
     return s
 
 
+# IPE O -> primer IPE normal que lo iguala en todo (área, inercias, áreas a cortante y módulo a flexión), según el catálogo
+# de TSD. No basta el canto siguiente: un IPE 400 tiene un 4 % menos de área a cortante que un IPE 360 O en una dirección.
+_IPE_O = {180: 200, 200: 220, 220: 240, 240: 270, 270: 330, 300: 360, 330: 400, 360: 450, 400: 500, 450: 550, 500: 600}
+
+
 def superiores(clave: str) -> list[str]:
     """Claves de las variantes inmediatamente más pesadas de la misma serie, por si el catálogo destino no tiene la ligera
-    (IPE220A -> IPE220; HE160AA -> HE160A -> HE160B). Ir a más pesado es quedar del lado seguro."""
+    (IPE220A -> IPE220; HE160AA -> HE160A -> HE160B) o, para los IPE O, el IPE normal que los cubre (IPE360O -> IPE450). Ir a más pesado es quedar del lado seguro."""
     m = re.fullmatch(r"IPE(\d+)(AA|A)", clave)
     if m:
         return ([f"IPE{m.group(1)}A"] if m.group(2) == "AA" else []) + [f"IPE{m.group(1)}"]
     m = re.fullmatch(r"HE(\d+)(AA|A)", clave)
     if m:
         return ([f"HE{m.group(1)}A"] if m.group(2) == "AA" else []) + [f"HE{m.group(1)}B"]
+    m = re.fullmatch(r"IPE(\d+)O", clave)
+    if m and int(m.group(1)) in _IPE_O:
+        return [f"IPE{_IPE_O[int(m.group(1))]}"]
     return []
 
 
